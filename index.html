@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Simple Ledger</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <span class="brand">Simple Ledger</span>
+        <button type="button" id="reset" class="quiet">Reset demo</button>
+      </div>
+    </header>
+
+    <main class="shell">
+      <header class="account-header">
+        <div>
+          <h1>Business checking</h1>
+          <p>Opening balance of $1,000.00 on <time datetime="2026-12-01">Dec 1, 2026</time></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="write-check" aria-expanded="false" aria-controls="check-form">Write check</button>
+          <button type="button" id="import" class="primary">Import next day</button>
+        </div>
+      </header>
+
+      <section class="balances panel" aria-label="Account balances">
+        <div class="balance">
+          <h2>Bank balance</h2>
+          <strong id="bank-balance"></strong>
+          <p>Activity posted by the bank</p>
+        </div>
+        <div class="balance">
+          <h2>Book balance</h2>
+          <strong id="book-balance"></strong>
+          <p>Transactions recorded in the ledger</p>
+        </div>
+      </section>
+      <p id="activity" class="activity" role="status"></p>
+
+      <form id="check-form" class="panel check-form" aria-labelledby="check-heading" hidden>
+        <h2 id="check-heading">Write a check</h2>
+        <div class="fields">
+          <label>Check number<input name="checkNumber" pattern="[0-9]{1,8}" inputmode="numeric" maxlength="8" required /></label>
+          <label>Payee<input name="payee" maxlength="80" required /></label>
+          <label>Category<input name="category" maxlength="60" required /></label>
+          <label>Amount (USD)<input name="amount" inputmode="decimal" pattern="[0-9]{1,7}(\.[0-9]{1,2})?" placeholder="0.00" maxlength="10" required /></label>
+        </div>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <div class="actions">
+          <button type="submit" class="primary">Save check</button>
+          <button type="button" id="cancel-check" class="quiet">Cancel</button>
+        </div>
+      </form>
+
+      <section class="panel table-panel" aria-labelledby="ledger-heading">
+        <div class="section-heading">
+          <h2 id="ledger-heading">Ledger transactions</h2>
+        </div>
+        <div class="table-scroll" role="region" aria-labelledby="ledger-heading" tabindex="0">
+          <table aria-labelledby="ledger-heading">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Payee</th>
+                <th scope="col">Category</th>
+                <th scope="col">Reference</th>
+                <th scope="col">Source</th>
+                <th scope="col" class="amount">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel table-panel" aria-labelledby="feed-heading">
+        <div class="section-heading">
+          <h2 id="feed-heading">Bank feed</h2>
+        </div>
+        <p id="feed-empty" class="empty">Import the next day to see posted bank activity.</p>
+        <div id="feed-table" class="table-scroll" role="region" aria-labelledby="feed-heading" tabindex="0" hidden>
+          <table aria-labelledby="feed-heading">
+            <thead>
+              <tr>
+                <th scope="col">Posted</th>
+                <th scope="col">Payee</th>
+                <th scope="col">Category</th>
+                <th scope="col">Reference</th>
+                <th scope="col" class="amount">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="feed-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
