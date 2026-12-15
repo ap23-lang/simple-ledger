@@ -2,29 +2,40 @@
 
 const openingBalance = 100_000;
 const dayOne = "2026-12-01";
-const dayTwo = "2026-12-02";
 
 const initialChecks = [
-  { date: dayOne, payee: "Cedar Office Supply", category: "Office supplies", checkNumber: "101", cents: -10_000, source: "Check" },
-  { date: dayOne, payee: "Juniper Printing", category: "Printing", checkNumber: "102", cents: -4_000, source: "Check" },
+  { date: dayOne, payee: "Cedar Office Supply", category: "Office supplies", checkNumber: "101", cents: -10_000 },
+  { date: dayOne, payee: "Juniper Printing", category: "Printing", checkNumber: "102", cents: -4_000 },
 ];
 
-const nextDayFeed = [
-  { date: dayTwo, payee: "Cedar Office Supply", category: "Office supplies", checkNumber: "101", cents: -10_000, source: "Bank feed" },
-  { date: dayTwo, payee: "Harbor Market", category: "Office expenses", checkNumber: null, cents: -2_000, source: "Bank feed" },
+const initialBankActivity = [
+  { payee: "Cedar Office Supply", category: "Office supplies", checkNumber: "101", cents: -10_000 },
+  { payee: "Harbor Market", category: "Office expenses", checkNumber: null, cents: -2_000 },
 ];
 
 function startingState() {
-  return { ledger: initialChecks.map((check) => ({ ...check })), bankFeed: [] };
+  return {
+    date: dayOne,
+    ledger: initialChecks.map((check) => ({ ...check })),
+    bankFeed: [],
+    pendingBankActivity: initialBankActivity.map((entry) => ({ ...entry })),
+  };
 }
 
 let state = startingState();
 
 function importNextDay() {
-  if (state.bankFeed.length > 0) return;
+  if (state.pendingBankActivity.length === 0) return 0;
 
-  state.bankFeed = nextDayFeed.map((entry) => ({ ...entry }));
-  state.ledger.push(...state.bankFeed.map((entry) => ({ ...entry })));
+  const nextDate = new Date(state.date);
+  nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+  state.date = nextDate.toISOString().slice(0, 10);
+
+  const arrivals = state.pendingBankActivity.map((entry) => ({ ...entry, date: state.date }));
+  state.pendingBankActivity = [];
+  state.bankFeed.push(...arrivals);
+  state.ledger.push(...arrivals.map((entry) => ({ ...entry })));
+  return arrivals.length;
 }
 
 function balance(entries) {
@@ -32,6 +43,7 @@ function balance(entries) {
 }
 
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const money = (cents) => currency.format(cents / 100);
 const byId = (id) => document.getElementById(id);
 
@@ -41,16 +53,14 @@ const importButton = byId("import");
 const activity = byId("activity");
 const formError = byId("form-error");
 
-function renderRows(body, entries, showSource) {
+function renderRows(body, entries) {
   body.replaceChildren();
 
   for (const entry of entries) {
     const row = body.insertRow();
     const [year, month, day] = entry.date.split("-");
-    const reference = entry.checkNumber ? "#" + entry.checkNumber : "Card purchase";
-    const values = [[month, day, year].join("/"), entry.payee, entry.category, reference];
+    const values = [[month, day, year].join("/"), entry.checkNumber ?? "—", entry.payee, entry.category];
 
-    if (showSource) values.push(entry.source);
     for (const value of values) row.insertCell().textContent = value;
 
     const amount = row.insertCell();
@@ -60,15 +70,18 @@ function renderRows(body, entries, showSource) {
 }
 
 function render(message) {
-  const imported = state.bankFeed.length > 0;
-  byId("bank-balance").textContent = money(balance(state.bankFeed));
-  byId("book-balance").textContent = money(balance(state.ledger));
-  renderRows(byId("ledger-rows"), state.ledger, true);
-  renderRows(byId("feed-rows"), state.bankFeed, false);
+  const bankBalance = balance(state.bankFeed);
+  const bookBalance = balance(state.ledger);
+  byId("bank-balance").textContent = money(bankBalance);
+  byId("book-balance").textContent = money(bookBalance);
 
-  importButton.disabled = imported;
-  byId("feed-table").hidden = !imported;
-  byId("feed-empty").hidden = imported;
+  const difference = Math.abs(bankBalance - bookBalance);
+  const warning = byId("balance-warning");
+  warning.hidden = difference === 0;
+  warning.textContent = difference === 0 ? "" : "Bank and book balances differ by " + money(difference) + ".";
+
+  renderRows(byId("transaction-rows"), state.ledger);
+  importButton.disabled = state.pendingBankActivity.length === 0;
   activity.textContent = message;
 }
 
@@ -103,7 +116,7 @@ form.addEventListener("submit", (event) => {
   let error = "";
   if (!payee || !category || cents <= 0) {
     error = "Enter a payee, a category, and an amount greater than zero.";
-  } else if (state.ledger.some((entry) => entry.source === "Check" && entry.checkNumber === checkNumber)) {
+  } else if (state.ledger.some((entry) => entry.checkNumber === checkNumber)) {
     error = "Check #" + checkNumber + " already exists. Enter a different check number.";
   }
 
@@ -113,16 +126,20 @@ form.addEventListener("submit", (event) => {
     return;
   }
 
-  const date = state.bankFeed.length > 0 ? dayTwo : dayOne;
-  state.ledger.push({ date, payee, category, checkNumber, cents: -cents, source: "Check" });
+  const check = { payee, category, checkNumber, cents: -cents };
+  state.ledger.push({ ...check, date: state.date });
+  state.pendingBankActivity.push(check);
   setFormOpen(false);
   writeButton.focus();
-  render("Check #" + checkNumber + " was recorded.");
+  render("Check #" + checkNumber + " was recorded. Its bank withdrawal will arrive with the next import.");
 });
 
 importButton.addEventListener("click", () => {
-  importNextDay();
-  render("Imported " + state.bankFeed.length + " bank transactions for Dec 2, 2026.");
+  const count = importNextDay();
+  if (count === 0) return;
+
+  const transaction = count === 1 ? " bank transaction" : " bank transactions";
+  render("Imported " + count + transaction + " for " + longDate.format(new Date(state.date)) + ".");
 });
 
 byId("reset").addEventListener("click", () => {

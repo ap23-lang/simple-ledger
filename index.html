@@ -39,6 +39,7 @@
           <p>Transactions recorded in the ledger</p>
         </div>
       </section>
+      <p id="balance-warning" class="balance-warning" role="status" hidden></p>
       <p id="activity" class="activity" role="status"></p>
 
       <form id="check-form" class="panel check-form" aria-labelledby="check-heading" hidden>
@@ -56,44 +57,22 @@
         </div>
       </form>
 
-      <section class="panel table-panel" aria-labelledby="ledger-heading">
+      <section class="panel" aria-labelledby="transactions-heading">
         <div class="section-heading">
-          <h2 id="ledger-heading">Ledger transactions</h2>
+          <h2 id="transactions-heading">Transactions</h2>
         </div>
-        <div class="table-scroll" role="region" aria-labelledby="ledger-heading" tabindex="0">
-          <table aria-labelledby="ledger-heading">
+        <div class="table-scroll" role="region" aria-labelledby="transactions-heading" tabindex="0">
+          <table aria-labelledby="transactions-heading">
             <thead>
               <tr>
                 <th scope="col">Date</th>
+                <th scope="col">Check number</th>
                 <th scope="col">Payee</th>
                 <th scope="col">Category</th>
-                <th scope="col">Reference</th>
-                <th scope="col">Source</th>
                 <th scope="col" class="amount">Amount</th>
               </tr>
             </thead>
-            <tbody id="ledger-rows"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="panel table-panel" aria-labelledby="feed-heading">
-        <div class="section-heading">
-          <h2 id="feed-heading">Bank feed</h2>
-        </div>
-        <p id="feed-empty" class="empty">Import the next day to see posted bank activity.</p>
-        <div id="feed-table" class="table-scroll" role="region" aria-labelledby="feed-heading" tabindex="0" hidden>
-          <table aria-labelledby="feed-heading">
-            <thead>
-              <tr>
-                <th scope="col">Posted</th>
-                <th scope="col">Payee</th>
-                <th scope="col">Category</th>
-                <th scope="col">Reference</th>
-                <th scope="col" class="amount">Amount</th>
-              </tr>
-            </thead>
-            <tbody id="feed-rows"></tbody>
+            <tbody id="transaction-rows"></tbody>
           </table>
         </div>
       </section>

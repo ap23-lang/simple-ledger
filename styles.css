@@ -78,8 +78,7 @@ h1 {
 
 .account-header p,
 .balance p,
-.activity,
-.empty {
+.activity {
   color: var(--muted);
 }
 
@@ -173,6 +172,16 @@ button:disabled {
   font-size: 12px;
 }
 
+.balance-warning {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #f5d896;
+  border-radius: 6px;
+  color: #713f12;
+  background: #fffbeb;
+  font-weight: 600;
+}
+
 .activity {
   margin: 8px 0 24px;
 }
@@ -204,10 +213,6 @@ button:disabled {
 
 .form-error {
   color: var(--danger);
-}
-
-.table-panel + .table-panel {
-  margin-top: 16px;
 }
 
 .section-heading {
@@ -255,11 +260,6 @@ th {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.empty {
-  padding: 16px;
-  border-top: 1px solid var(--border);
 }
 
 @media (max-width: 640px) {
