@@ -12,7 +12,7 @@ Clone or download this repository and open `index.html` in a browser. The app us
 
 ## How to start
 
-The demo opens with two vendor checks in **Transactions**. Click **Import next day** to follow the customer's workflow. You can also save a check through **Write check** and import the next day's activity.
+The demo opens with two vendor checks in **Transactions**. Follow the guidance below the balances. Start with **Import next day** to reproduce the customer's workflow. To try another import, select **Write check**, enter and save a check, then select **Import next day** again.
 
 ## Your task
 

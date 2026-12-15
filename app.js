@@ -51,6 +51,7 @@ const form = byId("check-form");
 const writeButton = byId("write-check");
 const importButton = byId("import");
 const activity = byId("activity");
+const nextStep = byId("next-step");
 const formError = byId("form-error");
 
 function renderRows(body, entries) {
@@ -69,6 +70,16 @@ function renderRows(body, entries) {
   }
 }
 
+function renderNextStep() {
+  if (!form.hidden) {
+    nextStep.textContent = "Enter the check details, then select Save check.";
+  } else if (state.pendingBankActivity.length > 0) {
+    nextStep.textContent = "Select Import next day to bring in the next day's bank activity.";
+  } else {
+    nextStep.textContent = "Select Write check to add a check for the next import.";
+  }
+}
+
 function render(message) {
   const bankBalance = balance(state.bankFeed);
   const bookBalance = balance(state.ledger);
@@ -78,6 +89,7 @@ function render(message) {
   renderRows(byId("transaction-rows"), state.ledger);
   importButton.disabled = state.pendingBankActivity.length === 0;
   activity.textContent = message;
+  renderNextStep();
 }
 
 function setFormOpen(open) {
@@ -90,6 +102,8 @@ function setFormOpen(open) {
   } else {
     form.reset();
   }
+
+  renderNextStep();
 }
 
 writeButton.addEventListener("click", () => setFormOpen(form.hidden));
@@ -126,7 +140,7 @@ form.addEventListener("submit", (event) => {
   state.pendingBankActivity.push(check);
   setFormOpen(false);
   writeButton.focus();
-  render("Check #" + checkNumber + " was recorded. Its bank withdrawal will arrive with the next import.");
+  render("Check #" + checkNumber + " was recorded.");
 });
 
 importButton.addEventListener("click", () => {
