@@ -75,16 +75,6 @@ function render(message) {
   byId("bank-balance").textContent = money(bankBalance);
   byId("book-balance").textContent = money(bookBalance);
 
-  const difference = Math.abs(bankBalance - bookBalance);
-  const checkNumbers = state.ledger.map((entry) => entry.checkNumber).filter(Boolean);
-  const needsReview = new Set(checkNumbers).size < checkNumbers.length;
-  const balanceNote = byId("balance-note");
-  balanceNote.hidden = difference === 0 && !needsReview;
-  balanceNote.classList.toggle("needs-review", needsReview);
-  balanceNote.textContent = needsReview
-    ? "Review the " + money(difference) + " difference between bank and book balances."
-    : "Bank and book balances differ by " + money(difference) + ".";
-
   renderRows(byId("transaction-rows"), state.ledger);
   importButton.disabled = state.pendingBankActivity.length === 0;
   activity.textContent = message;
