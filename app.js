@@ -16,8 +16,9 @@ const initialBankActivity = [
 function startingState() {
   return {
     date: dayOne,
-    ledger: initialChecks.map((check) => ({ ...check })),
+    ledger: initialChecks.map((check) => ({ ...check, status: "Outstanding" })),
     bankFeed: [],
+    reconciliationExceptions: [],
     pendingBankActivity: initialBankActivity.map((entry) => ({ ...entry })),
   };
 }
@@ -34,7 +35,25 @@ function importNextDay() {
   const arrivals = state.pendingBankActivity.map((entry) => ({ ...entry, date: state.date }));
   state.pendingBankActivity = [];
   state.bankFeed.push(...arrivals);
-  state.ledger.push(...arrivals.map((entry) => ({ ...entry })));
+  for (const entry of arrivals) {
+    if (entry.checkNumber == null) {
+      state.ledger.push({ ...entry });
+      continue;
+    }
+
+    const check = state.ledger.find((item) => item.checkNumber === entry.checkNumber);
+    if (!check) {
+      state.reconciliationExceptions.push(`Check #${entry.checkNumber}: unmatched bank check (${money(entry.cents)}).`);
+    } else if (check.status === "Cleared" || check.status === "Needs Review") {
+      check.status = "Needs Review";
+      state.reconciliationExceptions.push(`Check #${entry.checkNumber}: additional bank activity (${money(entry.cents)}); review required.`);
+    } else if (check.cents === entry.cents) {
+      check.status = "Cleared";
+    } else {
+      check.status = "Needs Review";
+      state.reconciliationExceptions.push(`Check #${entry.checkNumber}: ledger ${money(check.cents)}, bank ${money(entry.cents)}, difference ${money(Math.abs(entry.cents - check.cents))}.`);
+    }
+  }
   return arrivals.length;
 }
 
@@ -60,7 +79,7 @@ function renderRows(body, entries) {
   for (const entry of entries) {
     const row = body.insertRow();
     const [year, month, day] = entry.date.split("-");
-    const values = [[month, day, year].join("/"), entry.checkNumber ?? "—", entry.payee, entry.category];
+    const values = [[month, day, year].join("/"), entry.checkNumber ?? "—", entry.payee, entry.category, entry.status ?? "—"];
 
     for (const value of values) row.insertCell().textContent = value;
 
@@ -89,6 +108,9 @@ function render(message) {
   renderRows(byId("transaction-rows"), state.ledger);
   importButton.disabled = state.pendingBankActivity.length === 0;
   activity.textContent = message;
+  byId("reconciliation-notice").textContent = state.reconciliationExceptions.length
+    ? "Reconciliation review: " + state.reconciliationExceptions.join(" ")
+    : "";
   renderNextStep();
 }
 
@@ -125,7 +147,7 @@ form.addEventListener("submit", (event) => {
   let error = "";
   if (!payee || !category || cents <= 0) {
     error = "Enter a payee, a category, and an amount greater than zero.";
-  } else if (state.ledger.some((entry) => entry.checkNumber === checkNumber)) {
+  } else if ([...state.ledger, ...state.bankFeed].some((entry) => entry.checkNumber === checkNumber)) {
     error = "Check #" + checkNumber + " already exists. Enter a different check number.";
   }
 
@@ -136,7 +158,7 @@ form.addEventListener("submit", (event) => {
   }
 
   const check = { payee, category, checkNumber, cents: -cents };
-  state.ledger.push({ ...check, date: state.date });
+  state.ledger.push({ ...check, date: state.date, status: "Outstanding" });
   state.pendingBankActivity.push(check);
   setFormOpen(false);
   writeButton.focus();
